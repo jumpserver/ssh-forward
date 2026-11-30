@@ -68,20 +68,24 @@ func forward(localConn net.Conn, fc ForwardConfig) {
 
 	// Setup sshConn (type net.Conn)
 	sshConn, err := sshClientConn.Dial("tcp", fc.remoteAddr)
+	if err != nil {
+		log.Printf("ssh.Dial remote failed: %s", err)
+		_ = sshClientConn.Close()
+		_ = localConn.Close()
+		return
+	}
 
 	// Copy localConn.Reader to sshConn.Writer
 	log.Printf("Connect remote server: %s", fc.remoteAddr)
 	go func() {
-		_, err = io.Copy(sshConn, localConn)
-		if err != nil {
+		if _, err := io.Copy(sshConn, localConn); err != nil {
 			log.Fatalf("io.Copy failed: %v", err)
 		}
 	}()
 
 	// Copy sshConn.Reader to localConn.Writer
 	go func() {
-		_, err = io.Copy(localConn, sshConn)
-		if err != nil {
+		if _, err := io.Copy(localConn, sshConn); err != nil {
 			log.Fatalf("io.Copy failed: %v", err)
 		}
 	}()
